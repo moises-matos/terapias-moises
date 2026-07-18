@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1784389415970,
+      "tag": "0000_curious_mister_fear",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1784389563554,
+      "tag": "0001_soft_eternity",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1784397000000,
+      "tag": "0002_therapy_slug",
+      "breakpoints": true
+    }
+  ]
+}
