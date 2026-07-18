@@ -31,17 +31,27 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
-function buildInterestLabel(sessao: SessaoItem): string {
-  return `${sessao.name} · ${formatPriceReais(sessao.priceReais)} · ${sessao.durationMinutes} min`;
+function formatPriceOrConsulta(price: number | null): string {
+  return price == null ? "Sob consulta" : formatPriceReais(price);
 }
 
-function buildWhatsAppUrl(sessao: SessaoItem, name?: string): string {
+function buildInterestLabel(sessoes: SessaoItem[], totalReais: number | null): string {
+  const names = sessoes.map((s) => s.name).join(", ");
+  const total =
+    totalReais == null ? "total sob consulta" : `total ${formatPriceReais(totalReais)}`;
+  return `${names} · ${total}`;
+}
+
+function buildWhatsAppUrl(sessoes: SessaoItem[], totalReais: number | null, name?: string): string {
   const lines = [
-    "Olá, Moisés! Gostaria de agendar uma sessão.",
+    "Olá, Moisés! Gostaria de agendar sessão(ões).",
     "",
-    `Sessão: ${sessao.name}`,
-    `Valor: ${formatPriceReais(sessao.priceReais)}`,
-    `Duração: ${sessao.durationMinutes} minutos`,
+    ...sessoes.map(
+      (s) =>
+        `• ${s.name} — ${formatPriceOrConsulta(s.priceReais)} — ${s.durationMinutes} min`
+    ),
+    "",
+    `Total: ${totalReais == null ? "Sob consulta (há item sem preço fixo)" : formatPriceReais(totalReais)}`,
   ];
   if (name?.trim()) lines.push(`Nome: ${name.trim()}`);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -56,15 +66,30 @@ export default function Agendar() {
   const initialSessao =
     getSessaoByTherapySlug(terapiaSlug) ?? sessoes.find((s) => s.featured) ?? sessoes[0];
 
-  const [selectedId, setSelectedId] = useState(initialSessao?.id ?? "");
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    initialSessao ? [initialSessao.id] : []
+  );
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
     const fromQuery = getSessaoByTherapySlug(terapiaSlug);
-    if (fromQuery) setSelectedId(fromQuery.id);
+    if (fromQuery) {
+      setSelectedIds((prev) =>
+        prev.includes(fromQuery.id) ? prev : [...prev, fromQuery.id]
+      );
+    }
   }, [terapiaSlug]);
 
-  const selected = sessoes.find((s) => s.id === selectedId) ?? initialSessao;
+  const selectedList = useMemo(
+    () => sessoes.filter((s) => selectedIds.includes(s.id)),
+    [sessoes, selectedIds]
+  );
+
+  const totalReais = useMemo(() => {
+    if (selectedList.length === 0) return 0;
+    if (selectedList.some((s) => s.priceReais == null)) return null;
+    return selectedList.reduce((sum, s) => sum + (s.priceReais ?? 0), 0);
+  }, [selectedList]);
 
   const submit = trpc.contact.submit.useMutation({
     onSuccess: () => setSent(true),
@@ -85,24 +110,31 @@ export default function Agendar() {
   });
 
   useEffect(() => {
-    if (!selected || sent) return;
+    if (selectedList.length === 0 || sent) return;
     setValue(
       "message",
-      `Olá! Gostaria de agendar: ${buildInterestLabel(selected)}. Por favor, indiquem horários disponíveis.`
+      `Olá! Gostaria de agendar: ${buildInterestLabel(selectedList, totalReais)}. Por favor, indiquem horários disponíveis.`
     );
-  }, [selected?.id, sent, setValue]);
+  }, [selectedIds.join(","), sent, setValue, selectedList, totalReais]);
 
   const nameValue = watch("name");
 
+  const toggleSessao = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+    setSent(false);
+  };
+
   const onSubmit = (data: FormData) => {
-    if (!selected) {
-      toast.error("Selecione uma sessão.");
+    if (selectedList.length === 0) {
+      toast.error("Selecione ao menos uma sessão.");
       return;
     }
     submit.mutate({
       name: data.name,
       email: data.email,
-      therapyInterest: buildInterestLabel(selected),
+      therapyInterest: buildInterestLabel(selectedList, totalReais),
       message: data.message,
     });
   };
@@ -125,8 +157,8 @@ export default function Agendar() {
           </h1>
           <div className="h-0.5 w-12 rounded mx-auto mb-6" style={{ backgroundColor: "#b8975a" }} />
           <p className="text-white/60 max-w-xl mx-auto text-lg">
-            Escolha a sessão, confira o valor e envie seu pedido. Moisés retorna para confirmar o
-            horário.
+            Escolha uma ou mais sessões, confira o valor e envie seu pedido. Moisés retorna para
+            confirmar o horário.
           </p>
         </div>
       </section>
@@ -134,25 +166,21 @@ export default function Agendar() {
       <section className="py-12 lg:py-16" style={{ backgroundColor: "#f8f9fb" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-8 lg:gap-10">
-            {/* Lista de sessões */}
             <div>
               <h2 className="font-serif text-2xl font-bold mb-2" style={{ color: "#0f2744" }}>
-                Escolha a sessão
+                Escolha as sessões
               </h2>
               <p className="text-sm text-gray-500 mb-6">
-                Valores de referência — ajuste conforme combinado na confirmação.
+                Você pode selecionar várias. Valores de referência — confirme na conversa.
               </p>
               <div className="space-y-3">
                 {sessoes.map((sessao) => {
-                  const active = sessao.id === selected?.id;
+                  const active = selectedIds.includes(sessao.id);
                   return (
                     <button
                       key={sessao.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedId(sessao.id);
-                        setSent(false);
-                      }}
+                      onClick={() => toggleSessao(sessao.id)}
                       className={`w-full text-left rounded-2xl border p-5 transition-all ${
                         active
                           ? "border-[#b8975a] shadow-md bg-white"
@@ -188,7 +216,7 @@ export default function Agendar() {
                             className="font-serif font-bold text-lg"
                             style={{ color: active ? "#b8975a" : "#1a4a5c" }}
                           >
-                            {formatPriceReais(sessao.priceReais)}
+                            {formatPriceOrConsulta(sessao.priceReais)}
                           </div>
                           {active && (
                             <div className="text-xs font-medium mt-1" style={{ color: "#4a7c6f" }}>
@@ -209,7 +237,6 @@ export default function Agendar() {
               </p>
             </div>
 
-            {/* Painel de conversão */}
             <div>
               <div className="lg:sticky lg:top-24 space-y-4">
                 <div
@@ -219,18 +246,29 @@ export default function Agendar() {
                   <p className="text-xs font-semibold tracking-widest uppercase mb-2" style={{ color: "#d4b483" }}>
                     Resumo
                   </p>
-                  {selected ? (
+                  {selectedList.length > 0 ? (
                     <>
-                      <h3 className="font-serif text-xl font-bold mb-1">{selected.name}</h3>
-                      <p className="text-white/60 text-sm mb-4">
-                        {selected.durationMinutes} min · {formatPriceReais(selected.priceReais)}
+                      <ul className="space-y-2 mb-4">
+                        {selectedList.map((s) => (
+                          <li key={s.id} className="text-sm text-white/85">
+                            <span className="font-medium text-white">{s.name}</span>
+                            <span className="text-white/50">
+                              {" "}
+                              · {s.durationMinutes} min · {formatPriceOrConsulta(s.priceReais)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-white/50 text-xs mb-2">
+                        {selectedList.length}{" "}
+                        {selectedList.length === 1 ? "sessão" : "sessões"}
                       </p>
                       <div className="text-3xl font-serif font-bold" style={{ color: "#d4b483" }}>
-                        {formatPriceReais(selected.priceReais)}
+                        {totalReais == null ? "Sob consulta" : formatPriceReais(totalReais)}
                       </div>
                     </>
                   ) : (
-                    <p className="text-white/60 text-sm">Selecione uma sessão à esquerda.</p>
+                    <p className="text-white/60 text-sm">Selecione ao menos uma sessão à esquerda.</p>
                   )}
                 </div>
 
@@ -242,8 +280,8 @@ export default function Agendar() {
                         Pedido enviado!
                       </h3>
                       <p className="text-sm text-gray-500 mb-5">
-                        Recebemos seu interesse em {selected?.name}. Em breve Moisés confirma o
-                        horário.
+                        Recebemos seu interesse em {selectedList.map((s) => s.name).join(", ")}. Em
+                        breve Moisés confirma o horário.
                       </p>
                       <Button variant="outline" onClick={() => setSent(false)}>
                         Enviar outro pedido
@@ -288,7 +326,7 @@ export default function Agendar() {
                       </div>
                       <Button
                         type="submit"
-                        disabled={!selected || submit.isPending}
+                        disabled={selectedList.length === 0 || submit.isPending}
                         className="w-full font-semibold"
                         style={{ backgroundColor: "#b8975a", color: "white", border: "none" }}
                       >
@@ -298,9 +336,9 @@ export default function Agendar() {
                     </form>
                   )}
 
-                  {selected && (
+                  {selectedList.length > 0 && (
                     <a
-                      href={buildWhatsAppUrl(selected, nameValue)}
+                      href={buildWhatsAppUrl(selectedList, totalReais, nameValue)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-lg text-sm font-semibold border border-green-200 text-green-700 bg-green-50 hover:bg-green-100 transition-colors"

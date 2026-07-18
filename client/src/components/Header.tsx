@@ -12,7 +12,12 @@ const NAV_LINKS = [
   { label: "Contato", href: "/contato" },
 ];
 
-export default function Header() {
+type HeaderProps = {
+  /** True when the page has a dark hero under a transparent header */
+  transparent?: boolean;
+};
+
+export default function Header({ transparent = false }: HeaderProps) {
   const [location] = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -26,33 +31,42 @@ export default function Header() {
   const isActive = (href: string) =>
     href === "/" ? location === "/" : location.startsWith(href);
 
+  // White nav text only over dark heroes; otherwise dark text for readability
+  const lightNav = transparent && !scrolled;
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
+        scrolled || !transparent
           ? "bg-white/95 backdrop-blur-md shadow-md"
           : "bg-transparent"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 lg:h-20">
-          {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 rounded-full flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #1a4a5c, #0f2744)" }}>
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center"
+              style={{ background: "linear-gradient(135deg, #1a4a5c, #0f2744)" }}
+            >
               <Leaf className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="font-serif font-bold text-lg" style={{ color: "#0f2744" }}>
+              <span
+                className="font-serif font-bold text-lg"
+                style={{ color: lightNav ? "#ffffff" : "#0f2744" }}
+              >
                 Moisés
               </span>
-              <span className="text-xs tracking-widest uppercase" style={{ color: "#b8975a", fontSize: "0.6rem" }}>
+              <span
+                className="text-xs tracking-widest uppercase"
+                style={{ color: "#b8975a", fontSize: "0.6rem" }}
+              >
                 Terapias Integrativas
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1">
             {NAV_LINKS.map((link) =>
               link.label === "Terapias" ? (
@@ -62,15 +76,14 @@ export default function Header() {
                     className={`px-4 py-2 text-sm font-medium rounded-md transition-colors duration-200 flex items-center gap-1 ${
                       isActive(link.href)
                         ? "text-white"
-                        : scrolled
-                        ? "text-gray-700 hover:text-[#1a4a5c]"
-                        : "text-white/90 hover:text-white"
+                        : lightNav
+                          ? "text-white/90 hover:text-white"
+                          : "text-gray-700 hover:text-[#1a4a5c]"
                     }`}
                     style={isActive(link.href) ? { backgroundColor: "#1a4a5c" } : {}}
                   >
                     {link.label}
                   </Link>
-                  {/* Dropdown */}
                   <div className="absolute top-full left-0 mt-1 w-72 max-h-80 overflow-y-auto bg-white rounded-lg shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                     <Link
                       href="/terapias"
@@ -96,9 +109,9 @@ export default function Header() {
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-colors duration-200 ${
                     isActive(link.href)
                       ? "text-white"
-                      : scrolled
-                      ? "text-gray-700 hover:text-[#1a4a5c]"
-                      : "text-white/90 hover:text-white"
+                      : lightNav
+                        ? "text-white/90 hover:text-white"
+                        : "text-gray-700 hover:text-[#1a4a5c]"
                   }`}
                   style={isActive(link.href) ? { backgroundColor: "#1a4a5c" } : {}}
                 >
@@ -117,11 +130,10 @@ export default function Header() {
             </Link>
           </nav>
 
-          {/* Mobile Menu */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <button
-                className={`lg:hidden p-2 rounded-md ${scrolled ? "text-gray-700" : "text-white"}`}
+                className={`lg:hidden p-2 rounded-md ${lightNav ? "text-white" : "text-gray-700"}`}
                 aria-label="Abrir menu"
               >
                 <Menu className="w-6 h-6" />
@@ -134,7 +146,11 @@ export default function Header() {
                     <Leaf className="w-5 h-5 text-[#b8975a]" />
                     <span className="font-serif font-bold text-white text-lg">Moisés</span>
                   </div>
-                  <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white">
+                  <button
+                    onClick={() => setOpen(false)}
+                    className="text-white/60 hover:text-white"
+                    aria-label="Fechar menu"
+                  >
                     <X className="w-5 h-5" />
                   </button>
                 </div>

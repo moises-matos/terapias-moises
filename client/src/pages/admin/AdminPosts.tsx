@@ -144,7 +144,11 @@ export default function AdminPosts() {
             <h2 className="font-serif font-bold text-lg" style={{ color: "#0f2744" }}>
               {editing === "new" ? "Novo Post" : "Editar Post"}
             </h2>
-            <button onClick={() => setEditing(null)} className="text-gray-400 hover:text-gray-600">
+            <button
+              onClick={() => setEditing(null)}
+              className="text-gray-400 hover:text-gray-600"
+              aria-label="Fechar formulário"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -192,7 +196,7 @@ export default function AdminPosts() {
               <Textarea
                 {...register("content")}
                 rows={10}
-                placeholder="## Título&#10;&#10;Conteúdo..."
+                placeholder={"## Título\n\nConteúdo..."}
                 className="font-mono text-sm"
               />
             </div>
@@ -309,6 +313,7 @@ export default function AdminPosts() {
                         <button
                           onClick={() => openEdit(post.id)}
                           className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-500 hover:text-[#1a4a5c]"
+                          aria-label={`Editar post ${post.title}`}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
@@ -317,6 +322,7 @@ export default function AdminPosts() {
                             if (confirm("Remover este post?")) deletePost.mutate({ id: post.id });
                           }}
                           className="p-1.5 rounded-lg hover:bg-red-50 transition-colors text-gray-500 hover:text-red-500"
+                          aria-label={`Remover post ${post.title}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

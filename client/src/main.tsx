@@ -72,22 +72,6 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-// #region agent log
-fetch("http://127.0.0.1:7332/ingest/718797ae-1185-4138-915f-2c83413c00f0", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "0a29b0" },
-  body: JSON.stringify({
-    sessionId: "0a29b0",
-    runId: "post-fix",
-    hypothesisId: "C",
-    location: "client/src/main.tsx:boot",
-    message: "Client main.tsx reached (App import succeeded)",
-    data: { hasRoot: Boolean(document.getElementById("root")) },
-    timestamp: Date.now(),
-  }),
-}).catch(() => {});
-// #endregion
-
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>

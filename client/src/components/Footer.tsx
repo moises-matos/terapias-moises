@@ -2,15 +2,15 @@ import { Link } from "wouter";
 import { Leaf, Instagram, Facebook, Youtube, MessageCircle } from "lucide-react";
 
 const THERAPY_LINKS = [
-  { label: "Hipnose Terapêutica", href: "/terapias/hipnose" },
-  { label: "Cromoterapia", href: "/terapias/cromoterapia" },
-  { label: "Reiki", href: "/terapias/reiki" },
+  { label: "Hipnose Eriksoniana Avançada", href: "/terapias/hipnose-eriksoniana-avancada" },
+  { label: "Cromoterapia e Cristaloterapia", href: "/terapias/cromoterapia-e-cristaloterapia" },
+  { label: "Reiki Usui", href: "/terapias/reiki-usui" },
 ];
 
 const QUICK_LINKS = [
-  { label: "Home", href: "/" },
+  { label: "Boletim", href: "/" },
   { label: "Conheça o Moisés", href: "/sobre" },
-  { label: "Blog", href: "/blog" },
+  { label: "Agendar", href: "/agendar" },
   { label: "Contato", href: "/contato" },
 ];
 
